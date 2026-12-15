@@ -1,11 +1,253 @@
 <!DOCTYPE html>
 <html lang="id">
 <head>
-  <meta charset="UTF-8">
-  <title>Halaman Pertama</title>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pemindai Laboratorium</title>
+<style>
+  :root {
+    --bg: #f5f6f8; --kartu: #ffffff; --teks: #1b1f24; --redup: #5b6670;
+    --garis: #d5dae0; --utama: #1a56db; --ok: #137333; --gagal: #b3261e;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #14171a; --kartu: #1e2327; --teks: #eceff1; --redup: #9aa5ae;
+      --garis: #343c42; --utama: #6ea0ff; --ok: #6fd48a; --gagal: #ff8a80;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 12px; background: var(--bg); color: var(--teks);
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    max-width: 560px; margin-inline: auto;
+  }
+  h1 { font-size: 1.15rem; margin: 4px 0 12px; }
+  .kartu {
+    background: var(--kartu); border: 1px solid var(--garis);
+    border-radius: 10px; padding: 12px; margin-bottom: 12px;
+  }
+  #kamera { width: 100%; min-height: 200px; border-radius: 8px; overflow: hidden; background: #000; }
+  button {
+    font: inherit; padding: 10px 14px; border-radius: 8px; cursor: pointer;
+    border: 1px solid var(--garis); background: var(--kartu); color: var(--teks);
+  }
+  button.utama { background: var(--utama); color: #fff; border-color: var(--utama); }
+  .baris { display: flex; gap: 8px; margin-top: 10px; }
+  .baris > * { flex: 1; }
+  input[type=text] {
+    font: inherit; padding: 10px; border-radius: 8px; width: 100%;
+    border: 1px solid var(--garis); background: var(--bg); color: var(--teks);
+    text-transform: uppercase;
+  }
+  .kecil { font-size: .85rem; color: var(--redup); }
+  .galat { color: var(--gagal); font-weight: 600; }
+  #terakhir { font-size: 1.4rem; font-weight: 700; letter-spacing: .5px; word-break: break-all; }
+  ul { list-style: none; padding: 0; margin: 8px 0 0; }
+  li { display: flex; justify-content: space-between; gap: 8px; padding: 6px 0; border-top: 1px solid var(--garis); }
+  li:first-child { border-top: 0; }
+  .ok { color: var(--ok); } .gagal { color: var(--gagal); }
+  [hidden] { display: none !important; }
+</style>
 </head>
 <body>
-  <h1>Hello, World!</h1>
-  <p>Selamat datang di HTML.</p>
+<h1>Pemindai Laboratorium</h1>
+
+<div id="galat" class="kartu galat" hidden></div>
+
+<div id="utama" hidden>
+  <div class="kartu">
+    <div id="kamera"></div>
+    <div class="baris">
+      <button id="btnMulai" class="utama" type="button">Mulai kamera</button>
+      <button id="btnHenti" type="button" hidden>Hentikan</button>
+    </div>
+    <p class="kecil" id="infoKamera">Arahkan kamera ke QR atau barcode pada label.</p>
+  </div>
+
+  <div class="kartu">
+    <div class="kecil">Kode terakhir</div>
+    <div id="terakhir">-</div>
+    <div class="baris">
+      <button id="btnSalin" type="button">Salin kode</button>
+    </div>
+  </div>
+
+  <div class="kartu">
+    <label class="kecil" for="manual">Atau ketik kode secara manual</label>
+    <div class="baris">
+      <input id="manual" type="text" inputmode="text" autocomplete="off" placeholder="mis. MIK-0001-03">
+      <button id="btnKirim" class="utama" type="button" style="flex:0 0 auto">Kirim</button>
+    </div>
+  </div>
+
+  <div class="kartu">
+    <div class="kecil">Riwayat pengiriman (terbaru di atas)</div>
+    <ul id="riwayat"></ul>
+    <p class="kecil">Status "Terkirim" berarti permintaan keluar dari perangkat ini. Kode akan muncul
+      di aplikasi laboratorium dalam beberapa detik.</p>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+<script>
+(function () {
+  var POLA_SESI = /^[a-f0-9]{32}$/;
+  var params = new URLSearchParams(location.search);
+  var sesi = params.get('s') || '';
+  var app = params.get('a') || '';
+
+  var $ = function (id) { return document.getElementById(id); };
+
+  function tampilkanGalat(pesan) {
+    $('galat').textContent = pesan;
+    $('galat').hidden = false;
+  }
+
+  // Validasi tautan: hanya mau mengirim ke alamat Apps Script.
+  if (!POLA_SESI.test(sesi)) {
+    tampilkanGalat('Tautan tidak valid: kode sesi tidak ada. Buka halaman ini dari tombol pemindai di aplikasi.');
+    return;
+  }
+  if (app.indexOf('https://script.google.com/') !== 0) {
+    tampilkanGalat('Tautan tidak valid: alamat aplikasi tidak dikenali.');
+    return;
+  }
+  if (/\/dev$/.test(app)) {
+    tampilkanGalat('Alamat aplikasi berakhiran /dev (mode uji). Gunakan alamat penerapan yang berakhiran /exec.');
+    return;
+  }
+
+  $('utama').hidden = false;
+
+  var pemindai = null;
+  var kodeTerakhir = '';
+  var waktuTerakhir = 0;
+  var JEDA_KODE_SAMA_MS = 4000;
+
+  function bersihkan(k) {
+    return String(k || '').toUpperCase().replace(/\s+/g, '');
+  }
+
+  function catatRiwayat(kode, status, kelas) {
+    var li = document.createElement('li');
+    var a = document.createElement('span');
+    var b = document.createElement('span');
+    a.textContent = kode;
+    b.textContent = status;
+    b.className = kelas;
+    li.appendChild(a);
+    li.appendChild(b);
+    var ul = $('riwayat');
+    ul.insertBefore(li, ul.firstChild);
+    while (ul.children.length > 30) ul.removeChild(ul.lastChild);
+  }
+
+  function umpanBalik() {
+    try { if (navigator.vibrate) navigator.vibrate(120); } catch (e) {}
+  }
+
+  function kirim(kodeMentah) {
+    var kode = bersihkan(kodeMentah);
+    if (!kode) return;
+
+    $('terakhir').textContent = kode;
+
+    // mode no-cors + text/plain: permintaan sederhana tanpa preflight.
+    // Balasan tidak bisa dibaca, jadi status hanya "Terkirim".
+    fetch(app, {
+      method: 'POST',
+      mode: 'no-cors',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({ aksi: 'pindai', s: sesi, k: kode })
+    }).then(function () {
+      catatRiwayat(kode, 'Terkirim', 'ok');
+    }).catch(function () {
+      catatRiwayat(kode, 'Gagal kirim', 'gagal');
+    });
+  }
+
+  function saatTerbaca(teks) {
+    var kode = bersihkan(teks);
+    var sekarang = Date.now();
+
+    if (!kode) return;
+    if (kode === kodeTerakhir && sekarang - waktuTerakhir < JEDA_KODE_SAMA_MS) return;
+
+    kodeTerakhir = kode;
+    waktuTerakhir = sekarang;
+    umpanBalik();
+    kirim(kode);
+  }
+
+  $('btnMulai').addEventListener('click', function () {
+    if (typeof Html5Qrcode === 'undefined') {
+      tampilkanGalat('Pustaka pemindai gagal dimuat. Periksa koneksi internet, lalu muat ulang halaman.');
+      return;
+    }
+
+    pemindai = pemindai || new Html5Qrcode('kamera', {
+      formatsToSupport: [
+        Html5QrcodeSupportedFormats.QR_CODE,
+        Html5QrcodeSupportedFormats.CODE_128
+      ],
+      experimentalFeatures: { useBarCodeDetectorIfSupported: true },
+      verbose: false
+    });
+
+    $('btnMulai').disabled = true;
+
+    pemindai.start(
+      { facingMode: 'environment' },
+      { fps: 10 },
+      saatTerbaca,
+      function () { /* galat per-bingkai diabaikan */ }
+    ).then(function () {
+      $('btnMulai').hidden = true;
+      $('btnMulai').disabled = false;
+      $('btnHenti').hidden = false;
+      $('infoKamera').textContent = 'Kamera aktif. Kode yang sama tidak dikirim ulang dalam 4 detik.';
+    }).catch(function (err) {
+      $('btnMulai').disabled = false;
+      $('infoKamera').textContent =
+        'Kamera tidak dapat dibuka (' + (err && err.message ? err.message : err) +
+        '). Izinkan akses kamera, atau gunakan kolom ketik manual.';
+      $('infoKamera').className = 'galat';
+    });
+  });
+
+  $('btnHenti').addEventListener('click', function () {
+    if (!pemindai) return;
+    pemindai.stop().then(function () {
+      $('btnHenti').hidden = true;
+      $('btnMulai').hidden = false;
+      $('infoKamera').textContent = 'Kamera dihentikan.';
+      $('infoKamera').className = 'kecil';
+    });
+  });
+
+  $('btnKirim').addEventListener('click', function () {
+    var k = $('manual').value;
+    if (!bersihkan(k)) return;
+    kirim(k);
+    $('manual').value = '';
+    $('manual').focus();
+  });
+
+  $('manual').addEventListener('keydown', function (e) {
+    if (e.key === 'Enter') { e.preventDefault(); $('btnKirim').click(); }
+  });
+
+  $('btnSalin').addEventListener('click', function () {
+    var t = $('terakhir').textContent;
+    if (!t || t === '-') return;
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(t).then(function () {
+        $('btnSalin').textContent = 'Tersalin';
+        setTimeout(function () { $('btnSalin').textContent = 'Salin kode'; }, 1500);
+      });
+    }
+  });
+})();
+</script>
 </body>
 </html>
