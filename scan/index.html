@@ -208,7 +208,7 @@ input[type=text],input[type=number]{text-transform:uppercase}.kecil{font-size:.8
           setTimeout(function(){
             try{if(window.opener)window.opener.postMessage({labPindai:'simpanSelesai',modul:modul,bon:unescapeText(params.get('b'))},'*')}catch(e){}
             try{if(window.opener)window.close()}catch(e){}
-            if(!window.opener)window.location.href=app;
+            if(!window.opener)$('pesanSimpan').textContent='Simpan berhasil. Kembali ke tab aplikasi laboratorium.';
           },700);
         }else{
           tampilGalat(result.pesan||'Simpan gagal. Periksa isian dan coba lagi.');
