@@ -9,6 +9,10 @@
 @media(prefers-color-scheme:dark){:root{--bg:#17121e;--kartu:#211a2b;--teks:#f2edf7;--redup:#b9adc5;--garis:#40334d;--utama:#9b70d0;--utama-hover:#b18add;--ok:#6fd48a;--gagal:#ff8a80}}
 *{box-sizing:border-box}body{margin:0;padding:16px;background:var(--bg);color:var(--teks);font-family:Inter,"Segoe UI",system-ui,sans-serif;max-width:800px;margin-inline:auto}
 h1{font-size:1.2rem;font-weight:700;color:var(--teks);margin:4px 0 14px}.kartu{background:var(--kartu);border:1px solid var(--garis);border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:0 2px 8px rgba(47,23,72,.035)}
+.brand-header{display:flex;align-items:center;gap:12px;padding:12px 14px;margin-bottom:16px;border-bottom:3px solid #d8ae47;border-radius:12px;background:#3a1c5d;color:#fff}
+.brand-logo-box{display:grid;place-items:center;flex:0 0 46px;width:46px;height:46px;padding:4px;border:1px solid rgba(255,255,255,.35);border-radius:12px;background:rgba(255,255,255,.1)}
+.brand-logo-box img{display:block;width:100%;height:100%;object-fit:contain}
+.brand-copy strong,.brand-copy small{display:block}.brand-copy strong{font-size:.95rem}.brand-copy small{margin-top:3px;color:#e5d8f0;font-size:.78rem}
 #kamera{width:100%;min-height:220px;border-radius:9px;overflow:hidden;background:#211632}button{font:inherit;padding:10px 14px;border-radius:9px;cursor:pointer;border:1px solid var(--garis);background:var(--kartu);color:var(--teks);transition:background .15s,border-color .15s,color .15s}
 button:hover:not(:disabled){border-color:#cbb8df;background:#f5f0f9}button.utama{background:var(--utama);color:#fff;border-color:var(--utama)}button.utama:hover:not(:disabled){background:var(--utama-hover);border-color:var(--utama-hover)}button:disabled{opacity:.55;cursor:not-allowed}.baris{display:flex;gap:8px;margin-top:10px}.baris>*{flex:1}
 input[type=text],input[type=number],select{font:inherit;padding:10px;border-radius:8px;width:100%;border:1px solid var(--garis);background:var(--kartu);color:var(--teks)}
@@ -20,6 +24,15 @@ input[type=text],input[type=number]{text-transform:uppercase}input:focus,select:
 </style>
 </head>
 <body>
+<header class="brand-header">
+  <div class="brand-logo-box">
+    <img src="../Logo%20Unesa.svg" alt="Logo Universitas Negeri Surabaya">
+  </div>
+  <div class="brand-copy">
+    <strong>Sistem Manajemen Laboratorium</strong>
+    <small>Program Studi S1 Pendidikan IPA · Universitas Negeri Surabaya</small>
+  </div>
+</header>
 <h1>Pemindai Laboratorium</h1>
 <div id="galat" class="kartu galat" hidden></div>
 <div id="utama" hidden>
