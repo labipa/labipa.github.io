@@ -5,17 +5,18 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Pemindai Laboratorium</title>
 <style>
-:root{--bg:#f5f6f8;--kartu:#fff;--teks:#1b1f24;--redup:#5b6670;--garis:#d5dae0;--utama:#1a56db;--ok:#137333;--gagal:#b3261e}
-@media(prefers-color-scheme:dark){:root{--bg:#14171a;--kartu:#1e2327;--teks:#eceff1;--redup:#9aa5ae;--garis:#343c42;--utama:#6ea0ff;--ok:#6fd48a;--gagal:#ff8a80}}
-*{box-sizing:border-box}body{margin:0;padding:12px;background:var(--bg);color:var(--teks);font-family:system-ui,sans-serif;max-width:760px;margin-inline:auto}
-h1{font-size:1.15rem;margin:4px 0 12px}.kartu{background:var(--kartu);border:1px solid var(--garis);border-radius:10px;padding:12px;margin-bottom:12px}
-#kamera{width:100%;min-height:220px;border-radius:8px;overflow:hidden;background:#000}button{font:inherit;padding:10px 14px;border-radius:8px;cursor:pointer;border:1px solid var(--garis);background:var(--kartu);color:var(--teks)}
-button.utama{background:var(--utama);color:#fff;border-color:var(--utama)}button:disabled{opacity:.55}.baris{display:flex;gap:8px;margin-top:10px}.baris>*{flex:1}
-input[type=text],input[type=number],select{font:inherit;padding:10px;border-radius:8px;width:100%;border:1px solid var(--garis);background:var(--bg);color:var(--teks)}
-input[type=text],input[type=number]{text-transform:uppercase}.kecil{font-size:.85rem;color:var(--redup)}.galat{color:var(--gagal);font-weight:600}.ok{color:var(--ok)}.gagal{color:var(--gagal)}
-[hidden]{display:none!important}.chip{display:inline-block;padding:4px 8px;border-radius:20px;background:#eef4ff;margin:3px}.barisKode{display:flex;gap:8px;align-items:center;margin-top:6px}.barisKode>*{flex:1}.barisKode button{flex:0 0 auto}
-.gridJumlah{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:8px}.gridJumlah label{font-size:.85rem}.unitList{margin-top:8px}
+:root{--bg:#f7f5fa;--kartu:#fff;--teks:#241a32;--redup:#786d88;--garis:#e6deed;--utama:#6732a3;--utama-hover:#532789;--ok:#137333;--gagal:#b3261e}
+@media(prefers-color-scheme:dark){:root{--bg:#17121e;--kartu:#211a2b;--teks:#f2edf7;--redup:#b9adc5;--garis:#40334d;--utama:#9b70d0;--utama-hover:#b18add;--ok:#6fd48a;--gagal:#ff8a80}}
+*{box-sizing:border-box}body{margin:0;padding:16px;background:var(--bg);color:var(--teks);font-family:Inter,"Segoe UI",system-ui,sans-serif;max-width:800px;margin-inline:auto}
+h1{font-size:1.2rem;font-weight:700;color:var(--teks);margin:4px 0 14px}.kartu{background:var(--kartu);border:1px solid var(--garis);border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:0 2px 8px rgba(47,23,72,.035)}
+#kamera{width:100%;min-height:220px;border-radius:9px;overflow:hidden;background:#211632}button{font:inherit;padding:10px 14px;border-radius:9px;cursor:pointer;border:1px solid var(--garis);background:var(--kartu);color:var(--teks);transition:background .15s,border-color .15s,color .15s}
+button:hover:not(:disabled){border-color:#cbb8df;background:#f5f0f9}button.utama{background:var(--utama);color:#fff;border-color:var(--utama)}button.utama:hover:not(:disabled){background:var(--utama-hover);border-color:var(--utama-hover)}button:disabled{opacity:.55;cursor:not-allowed}.baris{display:flex;gap:8px;margin-top:10px}.baris>*{flex:1}
+input[type=text],input[type=number],select{font:inherit;padding:10px;border-radius:8px;width:100%;border:1px solid var(--garis);background:var(--kartu);color:var(--teks)}
+input[type=text],input[type=number]{text-transform:uppercase}input:focus,select:focus{outline:0;border-color:var(--utama);box-shadow:0 0 0 3px rgba(103,50,163,.14)}.kecil{font-size:.85rem;color:var(--redup)}.galat{color:var(--gagal);font-weight:600}.ok{color:var(--ok)}.gagal{color:var(--gagal)}
+[hidden]{display:none!important}.chip{display:inline-block;padding:4px 8px;border-radius:20px;background:#f0eaf6;color:#3a1c5d;margin:3px}.barisKode{display:flex;gap:8px;align-items:center;margin-top:6px}.barisKode>*{flex:1}.barisKode button{flex:0 0 auto}
+.gridJumlah{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:8px}.gridJumlah label{font-size:.85rem;color:var(--redup)}.unitList{margin-top:8px}
 .pesanScan{margin:10px 0 0}.pesanScan.gagal{color:var(--gagal);font-weight:600}.pesanScan.ok{color:var(--ok);font-weight:600}
+@media(max-width:520px){body{padding:10px}.kartu{padding:12px}.gridJumlah{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
