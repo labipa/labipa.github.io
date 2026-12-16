@@ -1,0 +1,683 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#593b83">
+  <title>Logbook Alat | Sistem Manajemen Laboratorium</title>
+  <script src="https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+  <style>
+    :root {
+      --ungu: #593b83;
+      --ungu-gelap: #3d285c;
+      --lavender: #eee8f6;
+      --emas: #d3a94e;
+      --tinta: #29243a;
+      --redup: #716b7d;
+      --garis: #e7e1ed;
+      --latar: #f7f5fa;
+      --putih: #fff;
+      --hijau: #24734b;
+      --merah: #a63e52;
+      font-family: Inter, "Segoe UI", Arial, sans-serif;
+      color: var(--tinta);
+      background: var(--latar);
+    }
+
+    * { box-sizing: border-box; }
+    body { margin: 0; min-height: 100vh; background: var(--latar); }
+    button, input, select, textarea { font: inherit; }
+    button { cursor: pointer; }
+    .topbar {
+      color: var(--putih);
+      background: linear-gradient(115deg, var(--ungu-gelap), var(--ungu));
+      border-bottom: 4px solid var(--emas);
+      padding: 18px 22px;
+    }
+    .topbar-inner, main { width: min(1120px, 100% - 32px); margin: 0 auto; }
+    .brand { display: flex; align-items: center; gap: 14px; }
+    .brand-mark {
+      display: grid; place-items: center; width: 48px; height: 48px;
+      border: 1px solid rgba(255,255,255,.55); border-radius: 15px;
+      color: #ffe4a0; font-size: 23px; font-weight: 800;
+    }
+    .brand-title { margin: 0; font-size: 17px; line-height: 1.35; }
+    .brand-subtitle { margin: 3px 0 0; color: #e9dff4; font-size: 12px; }
+    main { padding: 26px 0 48px; }
+    h1 { margin: 0; font-size: 25px; }
+    h2 { margin: 0; font-size: 19px; }
+    h3 { margin: 0 0 12px; font-size: 15px; }
+    .intro { margin: 7px 0 22px; color: var(--redup); line-height: 1.55; }
+    .panel {
+      background: var(--putih); border: 1px solid var(--garis);
+      border-radius: 16px; box-shadow: 0 7px 22px rgba(58,38,86,.06);
+      padding: 20px;
+    }
+    .login-panel { max-width: 470px; margin: 34px auto; }
+    .field { display: grid; gap: 6px; margin: 13px 0; }
+    .field label { color: #514a60; font-size: 13px; font-weight: 650; }
+    .field input, .field select, .field textarea, .scan-input {
+      width: 100%; min-height: 43px; padding: 10px 12px;
+      color: var(--tinta); background: #fff; border: 1px solid #d9d2e2;
+      border-radius: 9px; outline: none;
+    }
+    .field textarea { min-height: 86px; resize: vertical; }
+    .field input:focus, .field select:focus, .field textarea:focus, .scan-input:focus {
+      border-color: var(--ungu); box-shadow: 0 0 0 3px rgba(89,59,131,.13);
+    }
+    .row { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
+    .button {
+      min-height: 41px; padding: 9px 15px; border: 0; border-radius: 9px;
+      color: white; background: var(--ungu); font-weight: 700;
+    }
+    .button:hover { background: var(--ungu-gelap); }
+    .button.secondary { color: var(--ungu-gelap); background: var(--lavender); }
+    .button.outline { color: var(--ungu); background: white; border: 1px solid #c9bdd9; }
+    .button.danger { background: var(--merah); }
+    .button:disabled { opacity: .55; cursor: not-allowed; }
+    .top-actions { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    .user-name { color: #f3ebfa; font-size: 13px; }
+    .scan-panel { margin-bottom: 18px; }
+    .scan-row { display: grid; grid-template-columns: 1fr auto auto; gap: 9px; }
+    .scan-input { min-width: 0; }
+    #reader { width: min(100%, 440px); margin: 16px auto 0; }
+    .hidden { display: none !important; }
+    .notice { margin-top: 12px; padding: 10px 12px; border-radius: 9px; font-size: 13px; line-height: 1.5; }
+    .notice.error { color: #842c40; background: #fff0f2; border: 1px solid #f1cbd2; }
+    .notice.success { color: #1c633e; background: #edf8f1; border: 1px solid #c8e8d4; }
+    .notice.info { color: #51426a; background: #f3eff8; border: 1px solid #e4dced; }
+    .card-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+    .card-panel { min-width: 0; }
+    .item-name { margin: 8px 0 5px; font-size: 21px; }
+    .muted { color: var(--redup); font-size: 13px; }
+    .chips { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 13px; }
+    .chip { padding: 6px 9px; color: #51426a; background: var(--lavender); border-radius: 999px; font-size: 12px; }
+    .facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 17px; }
+    .fact { padding: 11px; background: #faf9fc; border: 1px solid #eeeaf2; border-radius: 10px; }
+    .fact span { display: block; color: var(--redup); font-size: 11px; }
+    .fact strong { display: block; margin-top: 4px; font-size: 14px; overflow-wrap: anywhere; }
+    .history-list { display: grid; gap: 10px; }
+    .history-entry { padding: 12px; border: 1px solid var(--garis); border-radius: 11px; }
+    .history-head { display: flex; justify-content: space-between; gap: 10px; margin-bottom: 7px; }
+    .history-head strong { font-size: 13px; }
+    .history-entry p { margin: 5px 0 0; color: #595365; font-size: 13px; line-height: 1.5; white-space: pre-wrap; }
+    .history-entry img { display: inline-block; max-width: 120px; max-height: 100px; margin: 8px 8px 0 0; border-radius: 7px; }
+    .section-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 13px; }
+    .perawatan-panel { margin-top: 16px; }
+    .form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 14px; }
+    .form-wide { grid-column: 1 / -1; }
+    .status-line { min-height: 20px; margin: 10px 0 0; font-size: 13px; }
+    .empty { color: var(--redup); font-size: 13px; padding: 12px 0; }
+    .footer-note { margin: 24px 0 0; text-align: center; color: var(--redup); font-size: 12px; }
+    @media (max-width: 720px) {
+      .card-grid { grid-template-columns: 1fr; }
+      .scan-row { grid-template-columns: 1fr 1fr; }
+      .scan-input { grid-column: 1 / -1; }
+      .form-grid { grid-template-columns: 1fr; }
+      .form-wide { grid-column: auto; }
+      .panel { padding: 16px; }
+      .topbar-inner, main { width: min(100% - 22px, 1120px); }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner top-actions">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">IPA</div>
+        <div>
+          <p class="brand-title">Sistem Manajemen Laboratorium</p>
+          <p class="brand-subtitle">Program Studi S1 Pendidikan IPA</p>
+        </div>
+      </div>
+      <div id="accountArea" class="hidden row">
+        <span id="userName" class="user-name"></span>
+        <button id="logoutButton" class="button secondary" type="button">Keluar</button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <section id="loginView" class="panel login-panel">
+      <h1>Logbook Alat</h1>
+      <p class="intro">Masuk dengan akun ADMIN untuk melihat riwayat unit dan mencatat perawatan.</p>
+      <form id="loginForm">
+        <div class="field">
+          <label for="loginId">NIP / NIM</label>
+          <input id="loginId" autocomplete="username" required>
+        </div>
+        <div class="field">
+          <label for="loginPassword">Kata sandi</label>
+          <input id="loginPassword" type="password" autocomplete="current-password" required>
+        </div>
+        <button id="loginButton" class="button" type="submit">Masuk sebagai ADMIN</button>
+        <div id="loginMessage" class="status-line" role="status"></div>
+      </form>
+    </section>
+
+    <section id="appView" class="hidden">
+      <h1>Logbook Alat</h1>
+      <p class="intro">Pindai barcode unit untuk membuka kartu alat, riwayat penggunaan, dan riwayat perawatan.</p>
+
+      <section class="panel scan-panel">
+        <div class="scan-row">
+          <input id="barcodeInput" class="scan-input" autocomplete="off" placeholder="Ketik barcode lalu tekan Enter">
+          <button id="lookupButton" class="button" type="button">Buka Kartu</button>
+          <button id="cameraButton" class="button secondary" type="button">Pindai Kamera</button>
+        </div>
+        <div id="reader" class="hidden"></div>
+        <div id="lookupMessage" class="status-line" role="status"></div>
+      </section>
+
+      <div id="cardArea" class="hidden">
+        <div class="card-grid">
+          <section class="panel card-panel">
+            <div class="section-heading">
+              <h2>Kartu Alat</h2>
+              <span id="itemStatus" class="chip"></span>
+            </div>
+            <div id="itemDetails"></div>
+          </section>
+          <section class="panel card-panel">
+            <div class="section-heading"><h2>Riwayat Penggunaan</h2></div>
+            <div id="usageHistory" class="history-list"></div>
+          </section>
+        </div>
+
+        <section class="panel perawatan-panel">
+          <div class="section-heading"><h2>Riwayat Perawatan</h2></div>
+          <div id="maintenanceHistory" class="history-list"></div>
+        </section>
+
+        <section class="panel perawatan-panel">
+          <div class="section-heading">
+            <h2>Catat Perawatan</h2>
+            <span id="maintenanceTarget" class="muted"></span>
+          </div>
+          <div id="maintenanceNotice" class="notice info"></div>
+          <form id="maintenanceForm">
+            <div class="form-grid">
+              <div class="field">
+                <label for="maintenanceDate">Tanggal</label>
+                <input id="maintenanceDate" type="date" required>
+              </div>
+              <div class="field">
+                <label for="maintenanceType">Jenis perawatan</label>
+                <select id="maintenanceType" required>
+                  <option value="PREVENTIF">Preventif</option>
+                  <option value="KOREKTIF">Korektif</option>
+                  <option value="KALIBRASI">Kalibrasi</option>
+                  <option value="PEMBERSIHAN">Pembersihan</option>
+                  <option value="PERBAIKAN">Perbaikan</option>
+                  <option value="LAINNYA">Lainnya</option>
+                </select>
+              </div>
+              <div id="quantityField" class="field hidden">
+                <label for="maintenanceQuantity">Jumlah dirawat</label>
+                <input id="maintenanceQuantity" type="number" min="1" step="1">
+              </div>
+              <div class="field">
+                <label for="conditionBefore">Kondisi sebelum</label>
+                <select id="conditionBefore" required></select>
+              </div>
+              <div class="field">
+                <label for="conditionAfter">Kondisi sesudah</label>
+                <select id="conditionAfter" required>
+                  <option value="BAIK">Baik</option>
+                  <option value="RUSAK_RINGAN">Rusak ringan</option>
+                  <option value="RUSAK_BERAT">Rusak berat</option>
+                </select>
+              </div>
+              <div class="field form-wide">
+                <label for="maintenanceAction">Tindakan (5–500 karakter)</label>
+                <textarea id="maintenanceAction" minlength="5" maxlength="500" required></textarea>
+              </div>
+              <div class="field form-wide">
+                <label for="maintenanceNotes">Catatan (opsional, maksimal 300 karakter)</label>
+                <textarea id="maintenanceNotes" maxlength="300"></textarea>
+              </div>
+              <div class="field">
+                <label for="photoBefore">Foto sebelum (opsional, maksimal 5 MB)</label>
+                <input id="photoBefore" type="file" accept="image/jpeg,image/png,image/webp">
+              </div>
+              <div class="field">
+                <label for="photoAfter">Foto sesudah (opsional, maksimal 5 MB)</label>
+                <input id="photoAfter" type="file" accept="image/jpeg,image/png,image/webp">
+              </div>
+            </div>
+            <button id="saveMaintenanceButton" class="button" type="submit">Simpan Catatan Perawatan</button>
+            <div id="maintenanceMessage" class="status-line" role="status"></div>
+          </form>
+        </section>
+      </div>
+      <p class="footer-note">Setiap perubahan tetap divalidasi dan disimpan oleh aplikasi laboratorium.</p>
+    </section>
+  </main>
+
+  <script>
+    const API_URL = 'https://script.google.com/macros/s/AKfycbzewcd6nIJy24WKWQ4M1FGoTJtbAN3fDE5fbIZQ9urGVutE5g0loOvt59Uk2XjU1YWgsQ/exec';
+    const state = { token: '', card: null, scanner: null, cameraOn: false, loading: false };
+    const byId = id => document.getElementById(id);
+    const kondisi = [
+      ['BAIK', 'Baik', 'baik'],
+      ['RUSAK_RINGAN', 'Rusak ringan', 'rusakRingan'],
+      ['RUSAK_BERAT', 'Rusak berat', 'rusakBerat']
+    ];
+
+    function escapeHtml(value) {
+      return String(value == null ? '' : value).replace(/[&<>"']/g, char => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[char]));
+    }
+
+    function setMessage(id, text, type) {
+      const element = byId(id);
+      element.textContent = text || '';
+      element.className = 'status-line' + (type ? ' notice ' + type : '');
+    }
+
+    async function callApi(action, fields) {
+      const response = await fetch(API_URL, {
+        method: 'POST',
+        body: JSON.stringify(Object.assign({ action: action }, fields || {}))
+      });
+      if (!response.ok) throw new Error('Koneksi ke aplikasi laboratorium gagal (' + response.status + ').');
+      const result = await response.json();
+      if (!result || result.success !== true) {
+        throw new Error(result && result.message ? result.message : 'Aplikasi tidak menerima permintaan.');
+      }
+      return result;
+    }
+
+    function tanggalHariIni() {
+      const now = new Date();
+      return [
+        now.getFullYear(),
+        String(now.getMonth() + 1).padStart(2, '0'),
+        String(now.getDate()).padStart(2, '0')
+      ].join('-');
+    }
+
+    async function handleLogin(event) {
+      event.preventDefault();
+      const button = byId('loginButton');
+      button.disabled = true;
+      setMessage('loginMessage', 'Memeriksa akun…');
+      try {
+        const result = await callApi('login', {
+          id: byId('loginId').value.trim(),
+          password: byId('loginPassword').value
+        });
+        state.token = result.token;
+        if (!Array.isArray(result.roles) ||
+            !result.roles.some(role => String(role).toUpperCase() === 'ADMIN')) {
+          await callApi('logout', { token: state.token });
+          state.token = '';
+          throw new Error('Akun ini tidak memiliki peran ADMIN.');
+        }
+        await callApi('pilihPeran', { token: state.token, role: 'ADMIN' });
+        byId('loginPassword').value = '';
+        byId('userName').textContent = result.user && result.user.nama
+          ? result.user.nama + ' · ADMIN' : 'ADMIN';
+        byId('loginView').classList.add('hidden');
+        byId('appView').classList.remove('hidden');
+        byId('accountArea').classList.remove('hidden');
+        byId('barcodeInput').focus();
+        setMessage('loginMessage', '');
+      } catch (error) {
+        state.token = '';
+        setMessage('loginMessage', error.message || 'Login gagal.', 'error');
+      } finally {
+        button.disabled = false;
+      }
+    }
+
+    async function logout() {
+      stopCamera();
+      const token = state.token;
+      state.token = '';
+      state.card = null;
+      try {
+        if (token) await callApi('logout', { token: token });
+      } catch (error) {
+        setMessage('loginMessage', 'Sesi lokal dihapus, tetapi server gagal mencatat logout: ' + error.message, 'error');
+      }
+      byId('accountArea').classList.add('hidden');
+      byId('appView').classList.add('hidden');
+      byId('loginView').classList.remove('hidden');
+      byId('cardArea').classList.add('hidden');
+      byId('barcodeInput').value = '';
+    }
+
+    async function loadCard(code) {
+      code = String(code || '').trim();
+      if (!code || state.loading) return;
+      state.loading = true;
+      byId('barcodeInput').value = code;
+      byId('lookupButton').disabled = true;
+      setMessage('lookupMessage', 'Memuat kartu dan riwayat…');
+      try {
+        const result = await callApi('getKartuAlat', {
+          token: state.token, barcode: code
+        });
+        state.card = result;
+        renderCard(result);
+        byId('cardArea').classList.remove('hidden');
+        setMessage('lookupMessage', 'Kartu alat berhasil dimuat.', 'success');
+      } catch (error) {
+        state.card = null;
+        byId('cardArea').classList.add('hidden');
+        setMessage('lookupMessage', error.message || 'Kartu alat gagal dimuat.', 'error');
+      } finally {
+        state.loading = false;
+        byId('lookupButton').disabled = false;
+      }
+    }
+
+    function renderCard(card) {
+      const item = card.item || {};
+      const unit = card.unit;
+      const unitStatus = unit ? String(unit.statusUnit || '').toUpperCase() : '';
+      byId('itemStatus').textContent = card.aktif ? 'AKTIF' : 'NONAKTIF';
+      byId('itemDetails').innerHTML =
+        '<h3 class="item-name">' + escapeHtml(item.nama) + '</h3>' +
+        '<div class="muted">' + escapeHtml(item.kategori || 'Tanpa kategori') + '</div>' +
+        '<div class="chips">' +
+          '<span class="chip">' + escapeHtml(item.kodeJenis || card.barcode) + '</span>' +
+          '<span class="chip">' + escapeHtml(item.metode || '—') + '</span>' +
+          '<span class="chip">' + escapeHtml(item.jenis || '—') + '</span>' +
+        '</div>' +
+        '<div class="facts">' +
+          fact('Merk / tipe', item.merk || '—') +
+          fact('Kode aset', item.kodeAset || '—') +
+          fact('Lokasi', item.ruangan || '—') +
+          fact('Tahun perolehan', item.tahun || '—') +
+          fact('Jumlah tercatat', formatNumber(item.jumlah) + ' ' + (item.satuan || '')) +
+          fact('Kondisi stok', 'Baik ' + formatNumber(item.baik) +
+            ' · RR ' + formatNumber(item.rusakRingan) +
+            ' · RB ' + formatNumber(item.rusakBerat)) +
+          (unit ? fact('Unit / barcode', unit.unitId + ' · ' + (unit.barcode || card.barcode)) : '') +
+          (unit ? fact('Kondisi / status unit', (unit.kondisi || '—') + ' · ' + (unit.statusUnit || '—')) : '') +
+          (item.deskripsi ? fact('Deskripsi', item.deskripsi) : '') +
+        '</div>' +
+        (!unit && String(item.metode).toUpperCase() === 'INDIVIDUAL'
+          ? '<div class="notice info">Barcode ini adalah kode jenis. Pindai barcode pada unit untuk melihat riwayat dan mencatat perawatannya.</div>'
+          : '');
+      renderUsage(card.penggunaan || []);
+      renderMaintenance(card.perawatan || []);
+      prepareMaintenanceForm(card);
+    }
+
+    function fact(label, value) {
+      return '<div class="fact"><span>' + escapeHtml(label) + '</span><strong>' +
+        escapeHtml(value) + '</strong></div>';
+    }
+
+    function formatNumber(value) {
+      const number = Number(value || 0);
+      return new Intl.NumberFormat('id-ID').format(number);
+    }
+
+    function renderUsage(rows) {
+      const host = byId('usageHistory');
+      if (!rows.length) {
+        host.innerHTML = '<div class="empty">Belum ada riwayat penggunaan untuk data ini.</div>';
+        return;
+      }
+      host.innerHTML = rows.map(row =>
+        '<article class="history-entry">' +
+          '<div class="history-head"><strong>' + escapeHtml(row.kegiatan || 'Penggunaan alat') +
+          '</strong><span class="muted">' + escapeHtml(row.tanggal || '') + '</span></div>' +
+          '<p>Pengguna: ' + escapeHtml(row.namaPengguna || row.penggunaId || '—') +
+          (row.nomorBon ? ' · Bon ' + escapeHtml(row.nomorBon) : '') + '</p>' +
+          '<p>Jumlah: ' + escapeHtml(formatNumber(row.jumlah)) + ' ' + escapeHtml(row.satuan || '') +
+          (row.kondisiAwal ? ' · Kondisi: ' + escapeHtml(row.kondisiAwal) +
+            (row.kondisiAkhir ? ' → ' + escapeHtml(row.kondisiAkhir) : '') : '') + '</p>' +
+          (row.catatan ? '<p>' + escapeHtml(row.catatan) + '</p>' : '') +
+        '</article>'
+      ).join('');
+    }
+
+    function renderMaintenance(rows) {
+      const host = byId('maintenanceHistory');
+      if (!rows.length) {
+        host.innerHTML = '<div class="empty">Belum ada riwayat perawatan untuk data ini.</div>';
+        return;
+      }
+      host.innerHTML = rows.map(row =>
+        '<article class="history-entry">' +
+          '<div class="history-head"><strong>' + escapeHtml(row.jenisPerawatan || 'Perawatan') +
+          '</strong><span class="muted">' + escapeHtml(row.tanggal || '') + '</span></div>' +
+          '<p>Admin: ' + escapeHtml(row.namaAdmin || row.adminId || '—') +
+          ' · Kondisi: ' + escapeHtml(row.kondisiSebelum || '—') +
+          ' → ' + escapeHtml(row.kondisiSesudah || '—') +
+          ' · Jumlah: ' + escapeHtml(formatNumber(row.jumlah)) + ' ' + escapeHtml(row.satuan || '') + '</p>' +
+          '<p>' + escapeHtml(row.tindakan || '') + '</p>' +
+          (row.catatan ? '<p>' + escapeHtml(row.catatan) + '</p>' : '') +
+          photoMarkup(row.fotoSebelum, 'Sebelum') + photoMarkup(row.fotoSesudah, 'Sesudah') +
+        '</article>'
+      ).join('');
+    }
+
+    function photoMarkup(photo, label) {
+      if (!photo || !photo.url) return '';
+      return '<a href="' + escapeHtml(photo.url) + '" target="_blank" rel="noopener">' +
+        '<img src="' + escapeHtml(photo.url) + '" alt="Foto ' + escapeHtml(label) + '"></a>';
+    }
+
+    function prepareMaintenanceForm(card) {
+      const item = card.item || {};
+      const unit = card.unit;
+      const unitStatus = unit ? String(unit.statusUnit || '').toUpperCase() : '';
+      const method = String(item.metode || '').toUpperCase();
+      const form = byId('maintenanceForm');
+      const notice = byId('maintenanceNotice');
+      const before = byId('conditionBefore');
+      const quantityField = byId('quantityField');
+      const quantity = byId('maintenanceQuantity');
+      const save = byId('saveMaintenanceButton');
+      const target = byId('maintenanceTarget');
+      let blockedReason = '';
+
+      byId('maintenanceDate').value = tanggalHariIni();
+      byId('maintenanceAction').value = '';
+      byId('maintenanceNotes').value = '';
+      byId('photoBefore').value = '';
+      byId('photoAfter').value = '';
+      quantityField.classList.toggle('hidden', method !== 'JUMLAH');
+      target.textContent = unit ? 'Unit ' + unit.unitId : item.nama || '';
+      before.innerHTML = '';
+      before.disabled = false;
+      quantity.value = '1';
+      quantity.max = '1';
+
+      if (!card.aktif) blockedReason = 'Barang nonaktif tidak dapat dirawat.';
+      else if (String(card.jenisPinjam).toUpperCase() !== 'ALAT') {
+        blockedReason = 'Log perawatan hanya tersedia untuk kategori ALAT.';
+      } else if (method === 'INDIVIDUAL' && !unit) {
+        blockedReason = 'Pindai barcode unit individual terlebih dahulu.';
+      } else if (method === 'INDIVIDUAL' && unitStatus === 'DIPINJAM') {
+        blockedReason = 'Unit sedang dipinjam; perawatan tidak dapat dicatat.';
+      } else if (method === 'INDIVIDUAL') {
+        const current = String(unit.kondisi || '').toUpperCase();
+        addConditionOption(before, current, 1);
+        before.value = current;
+        before.disabled = true;
+      } else if (method === 'JUMLAH') {
+        const available = kondisi.filter(entry => Number(item[entry[2]] || 0) > 0);
+        if (!available.length) blockedReason = 'Tidak ada stok yang dapat dirawat.';
+        available.forEach(entry => addConditionOption(before, entry[0], item[entry[2]]));
+        if (available.length) {
+          before.value = available[0][0];
+          updateQuantityLimit();
+        }
+      } else {
+        blockedReason = 'Metode pencatatan barang belum didukung untuk perawatan.';
+      }
+
+      notice.textContent = blockedReason ||
+        'Catatan disimpan melalui modul perawatan yang sama; kondisi inventaris akan ikut diperbarui.';
+      notice.className = 'notice ' + (blockedReason ? 'error' : 'info');
+      save.disabled = Boolean(blockedReason);
+      form.dataset.itemId = item.itemId || '';
+      form.dataset.unitId = unit ? unit.unitId : '';
+      form.dataset.method = method;
+    }
+
+    function addConditionOption(select, value, stock) {
+      const entry = kondisi.find(option => option[0] === value);
+      const label = entry ? entry[1] : value;
+      const option = document.createElement('option');
+      option.value = value;
+      option.textContent = label + ' · saldo ' + formatNumber(stock);
+      option.disabled = Number(stock) < 1;
+      select.appendChild(option);
+    }
+
+    function updateQuantityLimit() {
+      if (!state.card) return;
+      const item = state.card.item || {};
+      const selected = kondisi.find(entry => entry[0] === byId('conditionBefore').value);
+      const max = selected ? Number(item[selected[2]] || 0) : 0;
+      byId('maintenanceQuantity').max = String(max);
+      if (Number(byId('maintenanceQuantity').value) > max) {
+        byId('maintenanceQuantity').value = String(Math.max(1, max));
+      }
+    }
+
+    function readPhoto(inputId) {
+      const input = byId(inputId);
+      const file = input.files && input.files[0];
+      if (!file) return Promise.resolve(null);
+      if (file.size > 5 * 1024 * 1024) return Promise.reject(new Error('Ukuran foto maksimal 5 MB.'));
+      if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
+        return Promise.reject(new Error('Format foto harus JPEG, PNG, atau WebP.'));
+      }
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => {
+          const value = String(reader.result || '');
+          const comma = value.indexOf(',');
+          resolve({ name: file.name, mime: file.type, data: comma >= 0 ? value.slice(comma + 1) : '' });
+        };
+        reader.onerror = () => reject(new Error('File foto tidak dapat dibaca.'));
+        reader.readAsDataURL(file);
+      });
+    }
+
+    async function saveMaintenance(event) {
+      event.preventDefault();
+      const form = byId('maintenanceForm');
+      const button = byId('saveMaintenanceButton');
+      if (!state.card || button.disabled) return;
+      if (!window.confirm('Simpan catatan perawatan dan perbarui kondisi inventaris?')) return;
+      button.disabled = true;
+      setMessage('maintenanceMessage', 'Menyimpan catatan perawatan…');
+      try {
+        const data = {
+          itemId: form.dataset.itemId,
+          unitId: form.dataset.unitId,
+          jumlah: form.dataset.method === 'JUMLAH' ? Number(byId('maintenanceQuantity').value) : 1,
+          tanggal: byId('maintenanceDate').value,
+          jenisPerawatan: byId('maintenanceType').value,
+          kondisiSebelum: byId('conditionBefore').value,
+          kondisiSesudah: byId('conditionAfter').value,
+          tindakan: byId('maintenanceAction').value.trim(),
+          catatan: byId('maintenanceNotes').value.trim(),
+          fotoSebelum: await readPhoto('photoBefore'),
+          fotoSesudah: await readPhoto('photoAfter')
+        };
+        const result = await callApi('catatPerawatan', {
+          token: state.token, data: data
+        });
+        setMessage('maintenanceMessage', result.message || 'Catatan perawatan tersimpan.', 'success');
+        const barcode = state.card.barcode;
+        try {
+          const refreshed = await callApi('getKartuAlat', {
+            token: state.token, barcode: barcode
+          });
+          state.card = refreshed;
+          renderCard(refreshed);
+        } catch (refreshError) {
+          setMessage('maintenanceMessage',
+            'Catatan tersimpan, tetapi kartu gagal dimuat ulang: ' + refreshError.message, 'error');
+        }
+      } catch (error) {
+        setMessage('maintenanceMessage', error.message || 'Catatan perawatan gagal disimpan.', 'error');
+      } finally {
+        button.disabled = false;
+        if (state.card) prepareMaintenanceForm(state.card);
+      }
+    }
+
+    async function toggleCamera() {
+      if (state.cameraOn) {
+        await stopCamera();
+        return;
+      }
+      if (typeof Html5Qrcode === 'undefined') {
+        setMessage('lookupMessage', 'Modul kamera gagal dimuat. Gunakan kolom barcode.', 'error');
+        return;
+      }
+      const formats = [
+        Html5QrcodeSupportedFormats.QR_CODE,
+        Html5QrcodeSupportedFormats.CODE_128,
+        Html5QrcodeSupportedFormats.CODE_39,
+        Html5QrcodeSupportedFormats.EAN_13
+      ];
+      state.scanner = new Html5Qrcode('reader', { formatsToSupport: formats });
+      byId('reader').classList.remove('hidden');
+      byId('cameraButton').textContent = 'Tutup Kamera';
+      let lastValue = '';
+      let lastAt = 0;
+      try {
+        await state.scanner.start(
+          { facingMode: 'environment' },
+          { fps: 10, qrbox: { width: 270, height: 170 } },
+          decoded => {
+            const now = Date.now();
+            if (decoded === lastValue && now - lastAt < 2500) return;
+            lastValue = decoded;
+            lastAt = now;
+            loadCard(decoded);
+          },
+          function() {}
+        );
+        state.cameraOn = true;
+        setMessage('lookupMessage', 'Kamera aktif. Arahkan ke barcode alat.');
+      } catch (error) {
+        await stopCamera();
+        setMessage('lookupMessage', 'Kamera tidak dapat dibuka: ' + (error.message || error), 'error');
+      }
+    }
+
+    async function stopCamera() {
+      if (state.scanner && state.cameraOn) {
+        try {
+          await state.scanner.stop();
+          state.scanner.clear();
+        } catch (error) {
+          setMessage('lookupMessage', 'Kamera gagal dihentikan: ' + error.message, 'error');
+        }
+      }
+      state.cameraOn = false;
+      state.scanner = null;
+      byId('reader').classList.add('hidden');
+      byId('cameraButton').textContent = 'Pindai Kamera';
+    }
+
+    byId('loginForm').addEventListener('submit', handleLogin);
+    byId('logoutButton').addEventListener('click', logout);
+    byId('lookupButton').addEventListener('click', () => loadCard(byId('barcodeInput').value));
+    byId('barcodeInput').addEventListener('keydown', event => {
+      if (event.key === 'Enter') {
+        event.preventDefault();
+        loadCard(byId('barcodeInput').value);
+      }
+    });
+    byId('cameraButton').addEventListener('click', toggleCamera);
+    byId('conditionBefore').addEventListener('change', updateQuantityLimit);
+    byId('maintenanceForm').addEventListener('submit', saveMaintenance);
+  </script>
+</body>
+</html>
