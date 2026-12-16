@@ -15,6 +15,7 @@ input[type=text],input[type=number],select{font:inherit;padding:10px;border-radi
 input[type=text],input[type=number]{text-transform:uppercase}.kecil{font-size:.85rem;color:var(--redup)}.galat{color:var(--gagal);font-weight:600}.ok{color:var(--ok)}.gagal{color:var(--gagal)}
 [hidden]{display:none!important}.chip{display:inline-block;padding:4px 8px;border-radius:20px;background:#eef4ff;margin:3px}.barisKode{display:flex;gap:8px;align-items:center;margin-top:6px}.barisKode>*{flex:1}.barisKode button{flex:0 0 auto}
 .gridJumlah{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:8px}.gridJumlah label{font-size:.85rem}.unitList{margin-top:8px}
+.pesanScan{margin:10px 0 0}.pesanScan.gagal{color:var(--gagal);font-weight:600}.pesanScan.ok{color:var(--ok);font-weight:600}
 </style>
 </head>
 <body>
@@ -28,10 +29,10 @@ input[type=text],input[type=number]{text-transform:uppercase}.kecil{font-size:.8
       <button id="btnHenti" type="button" hidden>Hentikan</button>
     </div>
     <p class="kecil" id="infoKamera">Arahkan kamera ke QR atau barcode pada label.</p>
+    <p class="pesanScan" id="pesanScan" role="status" aria-live="polite"></p>
   </div>
   <div class="kartu">
-    <label class="kecil" for="pilihBaris">Tambahkan kode/hasil pindai ke baris</label>
-    <select id="pilihBaris"></select>
+    <div class="kecil">Kode divalidasi terhadap bon aktif dan otomatis dimasukkan ke baris barang yang sesuai.</div>
   </div>
   <div id="daftarBaris"></div>
   <div class="kartu">
@@ -59,54 +60,69 @@ input[type=text],input[type=number]{text-transform:uppercase}.kecil{font-size:.8
   var $=function(id){return document.getElementById(id)};
   var baris=[];
   try{baris=JSON.parse(params.get('d')||'[]')}catch(e){baris=[]}
-  var pemindai=null, kodeTerakhir='', waktuTerakhir=0, status={};
+  var pemindai=null, kodeTerakhir='', waktuTerakhir=0, status={}, kodeDiproses={};
   function tampilGalat(p){$('galat').textContent=p;$('galat').hidden=false}
+  function tampilPesanScan(p,kelas){
+    $('pesanScan').textContent=p||'';
+    $('pesanScan').className='pesanScan'+(kelas?' '+kelas:'');
+  }
   if(!POLA_SESI.test(sesi)){tampilGalat('Tautan tidak valid: sesi pemindai tidak ditemukan.');return}
   if(app.indexOf('https://script.google.com/')!==0){tampilGalat('Alamat aplikasi tidak dikenali.');return}
   if(!['penyerahan','penerimaan','pengembalian'].includes(modul)){tampilGalat('Modul pemindaian tidak dikenali.');return}
   $('utama').hidden=false;
+  var namaModul={penyerahan:'Penyerahan',penerimaan:'Penerimaan',pengembalian:'Pengembalian'};
+  document.querySelector('h1').textContent='Pemindaian: '+namaModul[modul];
+  $('btnSimpan').textContent='Simpan '+modul;
   function bersih(k){return String(k||'').toUpperCase().replace(/\s+/g,'')}
   function unescapeText(v){return String(v||'')}
   function initStatus(){
     baris.forEach(function(b){
-      status[b.detailId]={barcodes:[],kode:'',jumlah:0,jumlahBaik:0,jumlahRR:0,jumlahRB:0,units:[]};
+      status[b.detailId]={barcodes:[],kode:'',jumlah:0,jumlahBaik:0,jumlahRR:0,jumlahRB:0,units:[],sisa:0};
     });
   }
   initStatus();
   function renderBaris(){
-    var pilih=$('pilihBaris');pilih.innerHTML='';
-    baris.forEach(function(b,i){
-      var o=document.createElement('option');o.value=b.detailId;o.textContent=(i+1)+'. '+b.nama+' — sisa '+(b.sisa||0);pilih.appendChild(o);
-    });
     var host=$('daftarBaris');host.innerHTML='';
     baris.forEach(function(b){
       var st=status[b.detailId],div=document.createElement('div');div.className='kartu';
       var judul=document.createElement('strong');judul.textContent=b.nama;div.appendChild(judul);
-      var sub=document.createElement('div');sub.className='kecil';sub.textContent=(b.metode==='INDIVIDUAL'?'Alat individual':'Alat/jumlah')+(b.kodeJenis?' • kode '+b.kodeJenis:'')+' • sisa '+(b.sisa||0);div.appendChild(sub);
+      var sub=document.createElement('div');sub.className='kecil';sub.textContent=(b.metode==='INDIVIDUAL'?'Alat individual':'Alat/jumlah')+(b.kodeJenis?' • kode '+b.kodeJenis:'')+' • sisa '+(st.kode?st.sisa:(b.sisa||0));div.appendChild(sub);
       if(b.metode==='INDIVIDUAL'){
         var list=document.createElement('div');list.className='unitList';list.id='unit_'+b.detailId;div.appendChild(list);
         if(modul==='pengembalian'){
           var ket=document.createElement('div');ket.className='kecil';ket.style.marginTop='8px';ket.textContent='Unit dipindai otomatis memakai kondisi BAIK (ubah bila perlu).';div.appendChild(ket);
         }
-      }else{
+      }else if(st.kode){
         var grid=document.createElement('div');grid.className='gridJumlah';
         if(modul==='pengembalian'){
           [['jumlahBaik','BAIK'],['jumlahRR','RUSAK RINGAN'],['jumlahRB','RUSAK BERAT']].forEach(function(x){
             var lab=document.createElement('label');lab.textContent=x[1];
-            var inp=document.createElement('input');inp.type='number';inp.min='0';inp.step='1';inp.value='0';inp.dataset.field=x[0];inp.dataset.detail=b.detailId;
+            var inp=document.createElement('input');inp.type='number';inp.min='0';inp.max=String(st.sisa);inp.step='1';inp.value=String(st[x[0]]||0);inp.dataset.field=x[0];inp.dataset.detail=b.detailId;
+            inp.addEventListener('input',function(){st[x[0]]=Number(this.value||0)});
+            lab.appendChild(inp);grid.appendChild(lab);
+          });
+        }else if(modul==='penyerahan'&&b.jenis==='ALAT'){
+          [['jumlahBaik','BAIK'],['jumlahRR','RUSAK RINGAN']].forEach(function(x){
+            var tersedia=b.kondisiSaldo?Number(x[0]==='jumlahBaik'?b.kondisiSaldo.baik:b.kondisiSaldo.rr):st.sisa;
+            var max=Math.min(st.sisa,tersedia);
+            var lab=document.createElement('label');lab.textContent=x[1]+' (tersedia '+tersedia+')';
+            var inp=document.createElement('input');inp.type='number';inp.min='0';inp.max=String(max);inp.step='1';inp.value=String(st[x[0]]||0);inp.dataset.field=x[0];inp.dataset.detail=b.detailId;
             inp.addEventListener('input',function(){st[x[0]]=Number(this.value||0)});
             lab.appendChild(inp);grid.appendChild(lab);
           });
         }else{
           var lab=document.createElement('label');lab.textContent='Jumlah';
-          var inp=document.createElement('input');inp.type='number';inp.min='1';inp.step='1';inp.value='0';inp.dataset.field='jumlah';inp.dataset.detail=b.detailId;
+          var inp=document.createElement('input');inp.type='number';inp.min='1';inp.max=String(st.sisa);inp.step='1';inp.value=String(st.jumlah||0);inp.dataset.field='jumlah';inp.dataset.detail=b.detailId;
           inp.addEventListener('input',function(){st.jumlah=Number(this.value||0)});
           lab.appendChild(inp);grid.appendChild(lab);
         }
         div.appendChild(grid);
         var kode=document.createElement('div');kode.className='kecil';kode.style.marginTop='8px';kode.textContent='Kode jenis: '+(b.kodeJenis||'-');div.appendChild(kode);
+      }else{
+        var tunggu=document.createElement('div');tunggu.className='kecil';tunggu.textContent='Pindai kode jenis yang tercantum pada bon untuk mengisi jumlah.';div.appendChild(tunggu);
       }
       host.appendChild(div);
+      if(b.metode==='INDIVIDUAL'&&st.barcodes.length)renderUnit(b.detailId);
     });
   }
   function renderUnit(detailId){
@@ -129,20 +145,54 @@ input[type=text],input[type=number]{text-transform:uppercase}.kecil{font-size:.8
     });
   }
   renderBaris();
-  function kirimKodeKode(code){
-    code=bersih(code);if(!code)return;
+  function validasiKode(code){
+    return new Promise(function(resolve,reject){
+      var nama='labValidasi'+Date.now()+Math.floor(Math.random()*100000);
+      var script=document.createElement('script'), selesai=false;
+      var timer=setTimeout(function(){if(selesai)return;selesai=true;delete window[nama];script.remove();reject(new Error('Validasi kode tidak mendapat jawaban dari aplikasi.'))},15000);
+      window[nama]=function(result){
+        if(selesai)return;selesai=true;clearTimeout(timer);delete window[nama];script.remove();resolve(result||{ok:false,pesan:'Jawaban validasi kosong.'});
+      };
+      var pemisah=app.indexOf('?')>=0?'&':'?';
+      script.onerror=function(){if(selesai)return;selesai=true;clearTimeout(timer);delete window[nama];script.remove();reject(new Error('Aplikasi tidak dapat memvalidasi kode.'))};
+      script.src=app+pemisah+'validasiPindai='+encodeURIComponent(sesi)+'&k='+encodeURIComponent(code)+'&callback='+nama+'&t='+Date.now();
+      document.body.appendChild(script);
+    });
+  }
+  function sudahDitambahkan(code){
+    return baris.some(function(b){
+      var st=status[b.detailId];
+      return st.kode===code||st.barcodes.includes(code);
+    });
+  }
+  function kirimKodeKode(raw){
+    var code=bersih(raw);if(!code)return;
     $('terakhir').textContent=code;
-    var detailId=$('pilihBaris').value;
-    var line=baris.find(function(b){return b.detailId===detailId});if(!line)return;
-    var st=status[detailId];
-    if(line.metode==='INDIVIDUAL'){
-      if(!st.barcodes.includes(code)){st.barcodes.push(code);renderUnit(detailId)}
-    }else{
-      if(line.kodeJenis && code===String(line.kodeJenis).toUpperCase()){st.kode=code}else{st.kode=code}
-      var kodeDiv=line&&document.querySelectorAll('.unitList');
-      $('pesanSimpan').textContent='Kode '+code+' ditambahkan ke '+line.nama+'.';
-    }
-    fetch(app,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({aksi:'pindai',s:sesi,k:code})}).catch(function(){});
+    if(kodeDiproses[code])return;
+    if(sudahDitambahkan(code)){tampilPesanScan('Kode '+code+' sudah ditambahkan sebelumnya.','gagal');return}
+    kodeDiproses[code]=true;tampilPesanScan('Memvalidasi '+code+' terhadap bon...','');
+    validasiKode(code).then(function(hasil){
+      if(!hasil.ok){tampilPesanScan(hasil.pesan||'Kode tidak sesuai dengan modul atau bon aktif.','gagal');return}
+      var line=baris.find(function(b){return b.detailId===hasil.detailId});
+      if(!line){tampilPesanScan('Kode valid, tetapi barisnya tidak ditemukan pada bon yang dibuka.','gagal');return}
+      var jenisDiharapkan=line.metode==='INDIVIDUAL'?'UNIT':(modul==='pengembalian'?'JUMLAH':'JENIS');
+      if(hasil.jenis!==jenisDiharapkan){tampilPesanScan('Jenis kode tidak sesuai dengan metode pencatatan barang '+line.nama+'.','gagal');return}
+      var st=status[line.detailId];
+      if(line.metode==='INDIVIDUAL'){
+        if(st.barcodes.length>=Number(hasil.sisa||line.sisa||0)){tampilPesanScan('Jumlah unit yang dipindai melebihi sisa pada bon.','gagal');return}
+        st.barcodes.push(code);
+        if(modul==='pengembalian')st.units.push({barcode:code,kondisi:'BAIK'});
+        renderBaris();
+      }else{
+        st.kode=hasil.kode||code;st.sisa=Number(hasil.sisa||0);
+        renderBaris();
+      }
+      $('kartuSimpan').hidden=false;
+      tampilPesanScan(code+' cocok dengan '+line.nama+' pada bon aktif.','ok');
+      fetch(app,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({aksi:'pindai',s:sesi,k:code})}).catch(function(){});
+    }).catch(function(error){
+      tampilPesanScan(error&&error.message?error.message:'Validasi kode gagal.','gagal');
+    }).then(function(){delete kodeDiproses[code]});
   }
   function saatTerbaca(teks){
     var code=bersih(teks),now=Date.now();if(!code)return;
@@ -166,27 +216,39 @@ input[type=text],input[type=number]{text-transform:uppercase}.kecil{font-size:.8
   $('btnKirim').addEventListener('click',function(){kirimKodeKode($('manual').value);$('manual').value='';$('manual').focus()});
   $('manual').addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();$('btnKirim').click()}});
   function buildDaftar(){
-    return baris.map(function(b){
+    var daftar=[],pesan='';
+    baris.forEach(function(b){
       var st=status[b.detailId];
       if(b.metode==='INDIVIDUAL'){
-        if(modul==='pengembalian'){
-          return {detailId:b.detailId,units:st.units.length?st.units:st.barcodes.map(function(code){return {barcode:code,kondisi:'BAIK'}})};
-        }
-        return {detailId:b.detailId,barcodes:st.barcodes};
+        if(!st.barcodes.length)return;
+        if(st.barcodes.length>Number(st.sisa||b.sisa||0)){pesan='Jumlah unit '+b.nama+' melebihi sisa pada bon.';return}
+        if(modul==='pengembalian')daftar.push({detailId:b.detailId,units:st.units});
+        else daftar.push({detailId:b.detailId,barcodes:st.barcodes});
+        return;
       }
+      if(!st.kode)return;
       if(modul==='pengembalian'){
-        return {detailId:b.detailId,kode:st.kode||b.kodeJenis,jumlah:0,jumlahBaik:st.jumlahBaik,jumlahRR:st.jumlahRR,jumlahRB:st.jumlahRB};
+        var total=st.jumlahBaik+st.jumlahRR+st.jumlahRB;
+        if(!Number.isInteger(total)||total>st.sisa){pesan='Jumlah kembali '+b.nama+' harus bilangan bulat dan tidak boleh melebihi sisa '+st.sisa+'.';return}
+        if(total)daftar.push({detailId:b.detailId,kode:st.kode,jumlah:0,jumlahBaik:st.jumlahBaik,jumlahRR:st.jumlahRR,jumlahRB:st.jumlahRB});
+        return;
       }
-      return {detailId:b.detailId,kode:st.kode||b.kodeJenis,jumlah:st.jumlah};
-    }).filter(function(x){
-      if(modul==='pengembalian'&&x.units)return x.units.length;
-      if(x.barcodes)return x.barcodes.length;
-      if(modul==='pengembalian')return (x.jumlahBaik||0)+(x.jumlahRR||0)+(x.jumlahRB||0)>0;
-      return (x.jumlah||0)>0;
+      if(modul==='penyerahan'&&b.jenis==='ALAT'){
+        var jumlahKondisi=st.jumlahBaik+st.jumlahRR;
+        if(!Number.isInteger(jumlahKondisi)||jumlahKondisi<1||jumlahKondisi>st.sisa){pesan='Jumlah penyerahan '+b.nama+' harus bilangan bulat 1 sampai '+st.sisa+'.';return}
+        if(b.kondisiSaldo&&(st.jumlahBaik>Number(b.kondisiSaldo.baik)||st.jumlahRR>Number(b.kondisiSaldo.rr))){pesan='Jumlah '+b.nama+' melebihi stok tersedia menurut kondisi.';return}
+        daftar.push({detailId:b.detailId,kode:st.kode,jumlah:0,jumlahBaik:st.jumlahBaik,jumlahRR:st.jumlahRR});
+        return;
+      }
+      if(!Number.isInteger(st.jumlah)||st.jumlah<1||st.jumlah>st.sisa){pesan='Jumlah '+b.nama+' harus bilangan bulat 1 sampai '+st.sisa+'.';return}
+      daftar.push({detailId:b.detailId,kode:st.kode,jumlah:st.jumlah});
     });
+    return {daftar:daftar,pesan:pesan};
   }
   $('btnSimpan').addEventListener('click',function(){
-    var daftar=buildDaftar();if(!daftar.length){tampilGalat('Belum ada data yang dipindai atau diisi jumlah.');return}
+    var hasilBangun=buildDaftar(),daftar=hasilBangun.daftar;
+    if(hasilBangun.pesan){tampilPesanScan(hasilBangun.pesan,'gagal');return}
+    if(!daftar.length){tampilPesanScan('Belum ada kode valid yang dipindai atau jumlah yang diisi.','gagal');return}
     $('btnSimpan').disabled=true;$('pesanSimpan').textContent='Memvalidasi dan menyimpan...';
     fetch(app,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({aksi:'simpanPindai',s:sesi,daftar:daftar})}).then(function(){
       $('pesanSimpan').textContent='Permintaan penyimpanan dikirim. Menunggu hasil Apps Script...';
